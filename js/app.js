@@ -551,7 +551,7 @@
           <h2>${escapeHtml(product.name)}</h2><p>${escapeHtml(description)}</p>
           ${productMetricsMarkup(product)}
           ${productDateMarkup(product)}
-          <div class="catalog-card-specs"><div><span>VERSÃO</span><strong>${escapeHtml(product.version || "A confirmar")}</strong></div><div><span>COMPATIBILIDADE</span><strong>${escapeHtml(product.compatibility || "A confirmar")}</strong></div></div>
+          <div class="catalog-card-specs"><div><span>VERSÃO DO PRODUTO</span><strong>${escapeHtml(product.version || "A confirmar")}</strong></div><div><span>VERSÃO DO MINECRAFT</span><strong>${escapeHtml(product.minecraftVersion || "A confirmar")}</strong></div><div><span>COMPATIBILIDADE</span><strong>${escapeHtml(product.compatibility || "A confirmar")}</strong></div></div>
           <div class="catalog-card-foot"><strong>${money(Number(product.price ?? site.config.prices.regular))}</strong><a href="/product-details/?id=${encodeURIComponent(product.id)}">Ver detalhes ↗</a></div>
         </div>
       </article>
@@ -636,10 +636,17 @@
       <section class="product-gallery-section">
         <p class="eyebrow">GALERIA / VISUALIZAÇÃO</p>
         <h2>Veja o projeto em detalhe.</h2>
-        <div class="product-gallery">${galleryUrls.map((url, index) => `
-          <button class="product-gallery-item" type="button" data-gallery-index="${index}" aria-label="Ampliar imagem ${index + 1}">
-            <img src="${escapeHtml(url)}" alt="${escapeHtml(`Captura ${index + 1} de ${product.name}`)}" loading="lazy">
-          </button>`).join("")}</div>
+        <div class="product-gallery${galleryUrls.length === 1 ? " product-gallery--single" : ""}" role="region" aria-roledescription="carrossel" aria-label="Capturas de ${escapeHtml(product.name)}">
+          ${galleryUrls.length > 1 ? '<button class="gallery-carousel-nav" type="button" data-carousel-prev aria-label="Captura anterior">‹</button>' : ""}
+          <div class="product-gallery-track" data-gallery-track tabindex="0" aria-label="Capturas do produto">
+            ${galleryUrls.map((url, index) => `
+              <button class="product-gallery-item" type="button" data-gallery-index="${index}" aria-label="Ampliar imagem ${index + 1} de ${galleryUrls.length}">
+                <img src="${escapeHtml(url)}" alt="${escapeHtml(`Captura ${index + 1} de ${product.name}`)}" loading="lazy">
+              </button>`).join("")}
+          </div>
+          ${galleryUrls.length > 1 ? '<button class="gallery-carousel-nav" type="button" data-carousel-next aria-label="Próxima captura">›</button>' : ""}
+          ${galleryUrls.length > 1 ? `<div class="gallery-carousel-footer"><div class="gallery-carousel-dots" role="group" aria-label="Escolher captura">${galleryUrls.map((_, index) => `<button class="gallery-carousel-dot" type="button" data-gallery-dot="${index}" aria-label="Mostrar imagem ${index + 1}" aria-pressed="${index === 0}"></button>`).join("")}</div><span class="gallery-carousel-count" data-gallery-count aria-live="polite">1 / ${galleryUrls.length}</span></div>` : ""}
+        </div>
       </section>` : "";
     const readmeMarkupSection = readmeMarkup ? `
       <section class="product-readme-section">
@@ -656,7 +663,7 @@
           <h1>${escapeHtml(product.name)}<span class="period">.</span></h1>
           <p>${escapeHtml(description)}</p>
           ${productDateMarkup(product, "detail")}
-          <div class="product-facts"><div><span>VERSÃO</span><strong>${escapeHtml(product.version || "A confirmar")}</strong></div><div><span>DESENVOLVEDOR</span><strong>${escapeHtml(product.developer || site.config.brand)}</strong></div><div><span>COMPATIBILIDADE</span><strong>${escapeHtml(product.compatibility || "A confirmar")}</strong></div><div><span>PREÇO</span><strong>${money(price)}</strong></div></div>
+          <div class="product-facts"><div><span>VERSÃO DO PRODUTO</span><strong>${escapeHtml(product.version || "A confirmar")}</strong></div><div><span>VERSÃO DO MINECRAFT</span><strong>${escapeHtml(product.minecraftVersion || "A confirmar")}</strong></div><div><span>DESENVOLVEDOR</span><strong>${escapeHtml(product.developer || site.config.brand)}</strong></div><div><span>COMPATIBILIDADE</span><strong>${escapeHtml(product.compatibility || "A confirmar")}</strong></div><div><span>PREÇO</span><strong>${money(price)}</strong></div></div>
           <div class="product-engagement">${productMetricsMarkup(product, "detail")}${productRatingWidgetMarkup()}</div>
           <div class="demo-notice">${purchaseUrl ? "Consulte o pacote oficial para confirmar requisitos e disponibilidade." : "As informações de acesso e disponibilidade ainda podem ser confirmadas pelo administrador."}</div>
           <div class="detail-actions"><button class="text-link" type="button" data-share-product>Compartilhar produto <span aria-hidden="true">↗</span></button></div>
@@ -680,7 +687,7 @@
           ${purchaseUrl ? `<a class="button button-primary" href="${escapeHtml(purchaseUrl)}" target="_blank" rel="noopener noreferrer" data-product-download>Acessar produto <span aria-hidden="true">↗</span></a>` : '<button class="button button-primary" type="button" disabled>Compra indisponível</button><p class="form-note">Checkout ainda não configurado para este produto.</p>'}
           ${donationUrl ? `<a class="button button-outline" href="${escapeHtml(donationUrl)}" target="_blank" rel="noopener noreferrer">Apoiar o estúdio <span aria-hidden="true">↗</span></a>` : ""}
           <a class="license-link" href="/license/">Licença J335-STUDiOS ↗</a>
-          <ul class="spec-list"><li><span>Categoria</span><b>${escapeHtml(product.category)}</b></li><li><span>Versão</span><b>${escapeHtml(product.version || "A confirmar")}</b></li><li><span>Compatibilidade</span><b>${escapeHtml(product.compatibility || "A confirmar")}</b></li><li><span>Disponibilidade</span><b>${product.externalUrl ? "Link externo" : "A confirmar"}</b></li><li><span>Entrega</span><b>${product.externalUrl ? "Consulte o link" : "Indisponível no protótipo"}</b></li></ul>
+          <ul class="spec-list"><li><span>Categoria</span><b>${escapeHtml(product.category)}</b></li><li><span>Versão do produto</span><b>${escapeHtml(product.version || "A confirmar")}</b></li><li><span>Versão do Minecraft</span><b>${escapeHtml(product.minecraftVersion || "A confirmar")}</b></li><li><span>Compatibilidade adicional</span><b>${escapeHtml(product.compatibility || "A confirmar")}</b></li><li><span>Disponibilidade</span><b>${product.externalUrl ? "Link externo" : "A confirmar"}</b></li><li><span>Entrega</span><b>${product.externalUrl ? "Consulte o link" : "Indisponível no protótipo"}</b></li></ul>
         </aside>
       </div>
     `;
@@ -725,7 +732,7 @@
     mount.dataset.renderedProductId = product.id;
     mount.dataset.youtubeHelperReady = String(youtubeHelperReady);
     if (status) status.textContent = "";
-    document.title = `${product.name} — ${site.config.brand}`;
+    updateProductShareMetadata(product);
     mount.querySelector("[data-video-cover]")?.addEventListener("error", (event) => {
       event.currentTarget.closest(".product-video-link")?.classList.add("is-fallback");
     }, { once: true });
@@ -750,6 +757,37 @@
   function setupProductGallery(container) {
     const items = [...container.querySelectorAll("[data-gallery-index]")];
     if (!items.length) return;
+    const track = container.querySelector("[data-gallery-track]");
+    const dots = [...container.querySelectorAll("[data-gallery-dot]")];
+    const count = container.querySelector("[data-gallery-count]");
+    let activeSlide = 0;
+    const updateCarouselState = () => {
+      if (!track) return;
+      activeSlide = Math.min(items.length - 1, Math.round(track.scrollLeft / track.clientWidth));
+      dots.forEach((dot, index) => dot.setAttribute("aria-pressed", String(index === activeSlide)));
+      if (count) count.textContent = `${activeSlide + 1} / ${items.length}`;
+    };
+    const goToSlide = (index) => {
+      if (!track) return;
+      activeSlide = (index + items.length) % items.length;
+      track.scrollTo({
+        left: activeSlide * track.clientWidth,
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+      });
+    };
+    track?.addEventListener("scroll", updateCarouselState, { passive: true });
+    container.querySelector("[data-carousel-prev]")?.addEventListener("click", () => goToSlide(activeSlide - 1));
+    container.querySelector("[data-carousel-next]")?.addEventListener("click", () => goToSlide(activeSlide + 1));
+    dots.forEach((dot, index) => dot.addEventListener("click", () => goToSlide(index)));
+    track?.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        goToSlide(activeSlide - 1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        goToSlide(activeSlide + 1);
+      }
+    });
     let lightbox = document.getElementById("product-gallery-lightbox");
     if (!lightbox) {
       lightbox = document.createElement("div");
@@ -794,7 +832,7 @@
   async function shareProduct(product) {
     const shareData = {
       title: `${product.name} — ${site.config.brand}`,
-      text: product.shortDescription,
+      text: product.shortDescription || product.description || `Confira ${product.name} no catálogo J335-STUDiOS.`,
       url: window.location.href
     };
     if (navigator.share) {
@@ -810,12 +848,62 @@
       return;
     }
     try {
-      await navigator.clipboard.writeText(shareData.url);
-      showToast("Link do produto copiado.");
+      await navigator.clipboard.writeText(`${shareData.title}\n${shareData.text}\n${shareData.url}`);
+      showToast("Nome e link do produto copiados.");
     } catch (error) {
       console.error("Não foi possível copiar o link do produto.", error);
       showToast("O compartilhamento não está disponível neste navegador.");
     }
+  }
+
+  function updateProductShareMetadata(product) {
+    const title = `${product.name} — ${site.config.brand}`;
+    const description = String(product.shortDescription || product.description || `Confira ${product.name} no catálogo J335-STUDiOS.`)
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 200);
+    const image = secureHttpsUrl(product.thumbnailUrl)
+      || secureHttpsUrl(product.thumbnail)
+      || secureHttpsUrl(product.coverUrl)
+      || secureHttpsUrl(product.imageUrl)
+      || new URL("/assets/images/studios.png", window.location.origin).href;
+    const url = window.location.href;
+
+    document.title = title;
+    const descriptionMeta = document.head.querySelector('meta[name="description"]');
+    descriptionMeta?.setAttribute("content", description);
+
+    const tags = [
+      ["property", "og:type", "website"],
+      ["property", "og:site_name", site.config.brand],
+      ["property", "og:title", title],
+      ["property", "og:description", description],
+      ["property", "og:image", image],
+      ["property", "og:image:alt", `Miniatura de ${product.name}`],
+      ["property", "og:url", url],
+      ["name", "twitter:card", "summary_large_image"],
+      ["name", "twitter:title", title],
+      ["name", "twitter:description", description],
+      ["name", "twitter:image", image],
+      ["name", "twitter:image:alt", `Miniatura de ${product.name}`]
+    ];
+    tags.forEach(([attribute, key, content]) => {
+      let meta = document.head.querySelector(`meta[${attribute}="${key}"]`);
+      if (!meta) {
+        meta = document.createElement("meta");
+        meta.setAttribute(attribute, key);
+        document.head.append(meta);
+      }
+      meta.setAttribute("content", content);
+    });
+
+    let canonical = document.head.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement("link");
+      canonical.rel = "canonical";
+      document.head.append(canonical);
+    }
+    canonical.href = url;
   }
 
   async function copyProductTiers(product) {
