@@ -30,6 +30,7 @@ async function loadCatalog() {
         shortDescription: product.description || "",
         developer: "J335-STUDiOS",
         image: product.imageUrl || product.image || existing?.image || "",
+        thumbnail: product.thumbnailUrl || product.coverUrl || product.imageUrl || product.image || "",
         features: Array.isArray(product.features) && product.features.length ? product.features : (existing?.features || []),
         tiers: existing?.tiers || []
       };

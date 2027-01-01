@@ -123,6 +123,12 @@ function editProduct(product) {
   $("#product-category").value = product.category || "Utilitários";
   $("#product-status").value = product.status || "rascunho";
   $("#product-image-url").value = product.imageUrl || (product.image?.startsWith("https://") ? product.image : "");
+  $("#product-cover-url").value = product.coverUrl || product.imageUrl || "";
+  $("#product-thumbnail-url").value = product.thumbnailUrl || "";
+  $("#product-gallery-urls").value = Array.isArray(product.galleryUrls) ? product.galleryUrls.join("\n") : "";
+  $("#product-package-url").value = product.packageUrl || "";
+  $("#product-accent-color").value = product.accentColor || "";
+  $("#product-readme-markdown").value = product.readmeMarkdown || "";
   $("#product-version").value = product.version || "";
   $("#product-compatibility").value = product.compatibility || "";
   $("#product-price").value = String(product.price ?? 0);
@@ -233,6 +239,35 @@ productForm.addEventListener("submit", async (event) => {
     $("#product-image-url").focus();
     return;
   }
+  for (const [field, fieldId, label] of [
+    ["coverUrl", "product-cover-url", "Imagem de capa"],
+    ["thumbnailUrl", "product-thumbnail-url", "Miniatura do pacote"],
+    ["packageUrl", "product-package-url", "Pacote"]
+  ]) {
+    const url = String(values[field] || "").trim();
+    if (url && !url.startsWith("https://")) {
+      status.textContent = `O campo "${label}" precisa usar HTTPS.`;
+      document.getElementById(fieldId)?.focus();
+      return;
+    }
+  }
+  const galleryUrls = String(values.galleryUrls).split(/\r?\n/).map((url) => url.trim()).filter(Boolean);
+  if (galleryUrls.length > 8) {
+    status.textContent = "A galeria pode ter no máximo 8 imagens.";
+    $("#product-gallery-urls").focus();
+    return;
+  }
+  if (galleryUrls.some((url) => !url.startsWith("https://"))) {
+    status.textContent = "Todos os links da galeria precisam usar HTTPS.";
+    $("#product-gallery-urls").focus();
+    return;
+  }
+  const accentColor = String(values.accentColor).trim();
+  if (accentColor && !/^#[0-9A-Fa-f]{6}$/.test(accentColor)) {
+    status.textContent = "Informe a cor no formato hexadecimal, por exemplo #ff2020.";
+    $("#product-accent-color").focus();
+    return;
+  }
   const id = String(values.originalId || values.id || "").trim();
   const features = String(values.features).split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
   if (features.length > 20) {
@@ -246,6 +281,12 @@ productForm.addEventListener("submit", async (event) => {
       category: String(values.category),
       status: String(values.status),
       imageUrl,
+      coverUrl: String(values.coverUrl).trim(),
+      thumbnailUrl: String(values.thumbnailUrl).trim(),
+      galleryUrls,
+      packageUrl: String(values.packageUrl).trim(),
+      accentColor,
+      readmeMarkdown: String(values.readmeMarkdown).trim(),
       version: String(values.version).trim(),
       compatibility: String(values.compatibility).trim() || "A confirmar",
       price: Number(values.price),

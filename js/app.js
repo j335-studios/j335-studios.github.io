@@ -48,6 +48,103 @@
     } catch {
       return "";
     }
+
+    function markdownToHtml(markdown) {
+      const source = String(markdown || "").replace(/\r\n?/g, "\n").trim();
+      if (!source) return "";
+
+      function inline(text) {
+        let html = escapeHtml(text);
+        html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
+        html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+        html = html.replace(/__([^_]+)__/g, "<strong>$1</strong>");
+        html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+        html = html.replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+        return html;
+      }
+
+      const lines = source.split("\n");
+      let html = "";
+      let paragraph = [];
+      let listType = "";
+      let code = [];
+      let inCode = false;
+
+      const flushParagraph = () => {
+        if (!paragraph.length) return;
+        html += `<p>${inline(paragraph.join(" "))}</p>`;
+        paragraph = [];
+      };
+      const closeList = () => {
+        if (!listType) return;
+        html += `</${listType}>`;
+        listType = "";
+      };
+
+      lines.forEach((line) => {
+        if (/^```/.test(line.trim())) {
+          flushParagraph();
+          closeList();
+          if (inCode) {
+            html += `<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`;
+            code = [];
+            inCode = false;
+          } else {
+            inCode = true;
+          }
+          return;
+        }
+        if (inCode) {
+          code.push(line);
+          return;
+        }
+        if (!line.trim()) {
+          flushParagraph();
+          closeList();
+          return;
+        }
+        const heading = line.match(/^(#{1,3})\s+(.+)$/);
+        if (heading) {
+          flushParagraph();
+          closeList();
+          const level = heading[1].length;
+          html += `<h${level}>${inline(heading[2])}</h${level}>`;
+          return;
+        }
+        if (/^---+$/.test(line.trim()) || /^\*\*\*$/.test(line.trim())) {
+          flushParagraph();
+          closeList();
+          html += "<hr>";
+          return;
+        }
+        if (/^[-*]\s+/.test(line)) {
+          flushParagraph();
+          if (listType !== "ul") {
+            closeList();
+            html += "<ul>";
+            listType = "ul";
+          }
+          html += `<li>${inline(line.replace(/^[-*]\s+/, ""))}</li>`;
+          return;
+        }
+        if (/^\d+\.\s+/.test(line)) {
+          flushParagraph();
+          if (listType !== "ol") {
+            closeList();
+            html += "<ol>";
+            listType = "ol";
+          }
+          html += `<li>${inline(line.replace(/^\d+\.\s+/, ""))}</li>`;
+          return;
+        }
+        closeList();
+        paragraph.push(line);
+      });
+      flushParagraph();
+      closeList();
+      if (inCode) html += `<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`;
+      return html;
+    }
   }
 
   function showToast(message) {
@@ -214,7 +311,7 @@
     const description = product.shortDescription || product.description || "";
     return `
       <article class="catalog-card">
-        <a class="catalog-card-image" href="product-details.html?id=${encodeURIComponent(product.id)}" tabindex="-1" aria-hidden="true"><img src="${escapeHtml(product.image || "assets/images/studios.png")}" alt=""></a>
+        <a class="catalog-card-image" href="product-details.html?id=${encodeURIComponent(product.id)}" tabindex="-1" aria-hidden="true"><img src="${escapeHtml(product.thumbnail || product.coverUrl || product.thumbnailUrl || product.imageUrl || product.image || "assets/images/studios.png")}" alt=""></a>
         <div class="catalog-card-body">
           <div class="catalog-card-meta"><span class="tag">${escapeHtml(product.category)}</span><span>${escapeHtml(product.status)}</span></div>
           <h2>${escapeHtml(product.name)}</h2><p>${escapeHtml(description)}</p>
@@ -278,7 +375,11 @@
     const hasTiers = tierRows.length > 0;
     const price = Number(product.price ?? site.config.prices.regular);
     const youtubeVideoId = window.J335YouTubeVideoId?.(product.youtubeUrl) || "";
-    const purchaseUrl = secureHttpsUrl(product.externalUrl);
+    const purchaseUrl = secureHttpsUrl(product.packageUrl || product.externalUrl);
+    const coverUrl = secureHttpsUrl(product.coverUrl) || secureHttpsUrl(product.imageUrl) || secureHttpsUrl(product.thumbnailUrl) || secureHttpsUrl(product.image);
+    const galleryUrls = (Array.isArray(product.galleryUrls) ? product.galleryUrls : []).map(secureHttpsUrl).filter(Boolean).slice(0, 8);
+    const readmeMarkup = markdownToHtml(product.readmeMarkdown);
+    const accentStyle = /^#[0-9A-Fa-f]{6}$/.test(product.accentColor || "") ? ` style="--product-accent:${escapeHtml(product.accentColor)}"` : "";
     const donationUrl = secureHttpsUrl(site.config.links.donation);
     const installationSteps = String(product.installation || "").split(/\r?\n/).map((step) => step.trim()).filter(Boolean);
     const installationMarkup = installationSteps.length
@@ -294,22 +395,39 @@
         </a>
         <p class="form-note">O vídeo será aberto no YouTube.</p>
       </section>` : "";
+    const galleryMarkup = galleryUrls.length ? `
+      <section class="product-gallery-section">
+        <p class="eyebrow">GALERIA / VISUALIZAÇÃO</p>
+        <h2>Veja o projeto em detalhe.</h2>
+        <div class="product-gallery">${galleryUrls.map((url, index) => `
+          <button class="product-gallery-item" type="button" data-gallery-index="${index}" aria-label="Ampliar imagem ${index + 1}">
+            <img src="${escapeHtml(url)}" alt="${escapeHtml(`Captura ${index + 1} de ${product.name}`)}" loading="lazy">
+          </button>`).join("")}</div>
+      </section>` : "";
+    const readmeMarkupSection = readmeMarkup ? `
+      <section class="product-readme-section">
+        <p class="eyebrow">README / DOCUMENTAÇÃO</p>
+        <h2>Guia do projeto.</h2>
+        <article class="product-readme">${readmeMarkup}</article>
+      </section>` : "";
     return `
       <a class="product-back" href="products.html">← Todos os produtos</a>
-      <section class="product-detail-hero">
-        <div class="detail-art"><img src="${escapeHtml(product.image || "assets/images/studios.png")}" alt="${escapeHtml(product.alt || product.name)}">${product.image ? '<span class="preview-caption">ILUSTRAÇÃO CONCEITUAL · NÃO É IMAGEM DO JOGO</span>' : ""}</div>
+      <section class="product-detail-hero"${accentStyle}>
+        <div class="detail-art"><img src="${escapeHtml(coverUrl || "assets/images/studios.png")}" alt="${escapeHtml(product.alt || `Capa de ${product.name}`)}"><span class="preview-caption">${escapeHtml(product.category)}</span></div>
         <div class="detail-summary">
           <div class="tag-row"><span class="tag">${escapeHtml(product.category)}</span><span class="tag tag-muted">${escapeHtml(product.status)}</span></div>
           <h1>${escapeHtml(product.name)}<span class="period">.</span></h1>
           <p>${escapeHtml(description)}</p>
           <div class="product-facts"><div><span>VERSÃO</span><strong>${escapeHtml(product.version || "A confirmar")}</strong></div><div><span>DESENVOLVEDOR</span><strong>${escapeHtml(product.developer || site.config.brand)}</strong></div><div><span>COMPATIBILIDADE</span><strong>${escapeHtml(product.compatibility || "A confirmar")}</strong></div><div><span>PREÇO</span><strong>${money(price)}</strong></div></div>
-          <div class="demo-notice">${product.externalUrl ? "Consulte o link do produto para informações de acesso e disponibilidade." : "Listagem demonstrativa. Compatibilidade, disponibilidade para download e informações de lançamento ainda não foram confirmadas."}</div>
+          <div class="demo-notice">${purchaseUrl ? "Consulte o pacote oficial para confirmar requisitos e disponibilidade." : "As informações de acesso e disponibilidade ainda podem ser confirmadas pelo administrador."}</div>
           <div class="detail-actions"><button class="text-link" type="button" data-share-product>Compartilhar produto <span aria-hidden="true">↗</span></button></div>
         </div>
       </section>
       <div class="detail-content-grid">
         <div class="detail-main-column">
           <section><p class="eyebrow">VISÃO GERAL / 01</p><h2>${product.tiers?.length ? "Armazenamento organizado." : "Sobre o produto."}</h2><p class="body-copy">${escapeHtml(description)}</p></section>
+          ${galleryMarkup}
+          ${readmeMarkupSection}
           ${videoMarkup}
           ${features ? `<section><p class="eyebrow">RECURSOS / 02</p><h2>Recursos do produto.</h2><ul class="feature-list">${features}</ul></section>` : ""}
           ${hasTiers ? `<section><p class="eyebrow">SISTEMA DE ARMAZENAMENTO / 03</p><h2>Especificações por nível.</h2><p class="body-copy">As capacidades abaixo correspondem às especificações fornecidas para o produto.</p><table class="tier-table"><thead><tr><th>Nível</th><th style="text-align:right">Capacidade</th></tr></thead><tbody>${tierRows}</tbody></table><button class="text-link copy-tiers" type="button" data-copy-tiers>Copiar especificações <span aria-hidden="true">↗</span></button></section>` : ""}
@@ -360,6 +478,51 @@
     }, { once: true });
     mount.querySelector("[data-share-product]")?.addEventListener("click", () => shareProduct(product));
     mount.querySelector("[data-copy-tiers]")?.addEventListener("click", () => copyProductTiers(product));
+    setupProductGallery(mount);
+  }
+
+  function setupProductGallery(container) {
+    const items = [...container.querySelectorAll("[data-gallery-index]")];
+    if (!items.length) return;
+    let lightbox = document.getElementById("product-gallery-lightbox");
+    if (!lightbox) {
+      lightbox = document.createElement("div");
+      lightbox.id = "product-gallery-lightbox";
+      lightbox.className = "gallery-lightbox";
+      lightbox.setAttribute("role", "dialog");
+      lightbox.setAttribute("aria-modal", "true");
+      lightbox.setAttribute("aria-hidden", "true");
+      lightbox.innerHTML = '<button type="button" class="gallery-lightbox-close" data-gallery-close aria-label="Fechar galeria">×</button><button type="button" class="gallery-lightbox-nav gallery-lightbox-prev" data-gallery-prev aria-label="Imagem anterior">‹</button><img alt=""><button type="button" class="gallery-lightbox-nav gallery-lightbox-next" data-gallery-next aria-label="Próxima imagem">›</button>';
+      document.body.append(lightbox);
+    }
+    const image = lightbox.querySelector("img");
+    let current = 0;
+    const show = (index) => {
+      current = (index + items.length) % items.length;
+      image.src = items[current].querySelector("img").src;
+      image.alt = items[current].querySelector("img").alt;
+      lightbox.classList.add("is-open");
+      lightbox.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+    };
+    const close = () => {
+      lightbox.classList.remove("is-open");
+      lightbox.setAttribute("aria-hidden", "true");
+      document.body.style.overflow = "";
+    };
+    items.forEach((item, index) => item.addEventListener("click", () => show(index)));
+    lightbox.querySelector("[data-gallery-close]")?.addEventListener("click", close);
+    lightbox.querySelector("[data-gallery-prev]")?.addEventListener("click", () => show(current - 1));
+    lightbox.querySelector("[data-gallery-next]")?.addEventListener("click", () => show(current + 1));
+    lightbox.addEventListener("click", (event) => {
+      if (event.target === lightbox) close();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (!lightbox.classList.contains("is-open")) return;
+      if (event.key === "Escape") close();
+      if (event.key === "ArrowLeft") show(current - 1);
+      if (event.key === "ArrowRight") show(current + 1);
+    });
   }
 
   async function shareProduct(product) {
@@ -487,7 +650,7 @@
   function setupRevealAnimations() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
     const elements = document.querySelectorAll(
-      ".page-intro, .section-block, .featured-product, .principle-card, .technology-card, .resource-panel, .community-board"
+      ".page-intro, .section-block, .featured-product, .principle-card, .technology-card, .resource-panel, .community-board, .detail-main-column > section, .product-gallery-item"
     );
     const observer = new IntersectionObserver((entries, currentObserver) => {
       entries.forEach((entry) => {

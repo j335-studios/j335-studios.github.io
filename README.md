@@ -37,6 +37,8 @@ O provedor Google e o domínio `j335-studios.github.io` foram conferidos no Fire
 
 No painel, cada produto pode receber um link opcional de vídeo do YouTube, documentação/suporte e etapas de instalação. Os detalhes públicos exibem recursos, compatibilidade, instruções e notas de versão. O vídeo usa a miniatura oficial do YouTube como capa clicável e abre o vídeo em outra aba; nenhum player incorporado é carregado.
 
+O painel também aceita capa principal, miniatura do pacote, até oito imagens de galeria, link direto do pacote, cor de destaque e conteúdo README em Markdown. O README é convertido em uma apresentação segura para o site: HTML bruto não é permitido e links externos são limitados a HTTPS. Na página do produto, a galeria abre em visualizador amplo com navegação por teclado.
+
 Os carregamentos da conta, comunidade, painel, detalhes de produtos e sincronização do catálogo usam skeletons responsivos reutilizáveis. O site também usa transições entre páginas e animações discretas ao rolar; as animações respeitam a configuração de movimento reduzido do sistema.
 
 ### Catálogo
