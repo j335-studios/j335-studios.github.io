@@ -122,6 +122,24 @@ img { max-width: 100%; display: block; }
 .crosshair-a { top: 19%; right: 19%; }.crosshair-b { bottom: 19%; left: 18%; width: 6px; height: 6px; }
 .art-label, .art-coordinate { position: absolute; color: #888; font-size: 8px; }
 .label-top { top: 13%; left: 7%; }.label-bottom { right: 6%; bottom: 13%; }.art-coordinate { right: 5%; top: 14%; color: #555; }
+body[data-page="home"] .hero-art { isolation: isolate; perspective: 900px; animation: home-art-arrive .9s cubic-bezier(.2,.75,.25,1) both; }
+body[data-page="home"] .hero-art::before { animation: home-signal-pulse 3.8s ease-in-out infinite; }
+body[data-page="home"] .hero-orbit { will-change: transform; }
+body[data-page="home"] .orbit-one { animation: home-orbit-drift 28s linear infinite, home-orbit-glow 4s ease-in-out infinite; }
+body[data-page="home"] .orbit-two { animation: home-orbit-drift-reverse 36s linear infinite, home-orbit-glow 5s 1s ease-in-out infinite; }
+body[data-page="home"] .hero-core { animation: home-core-float 5s ease-in-out infinite; }
+body[data-page="home"] .hero-core::after { position: absolute; z-index: 0; inset: 18% 9%; border-top: 1px solid #ff535366; background: linear-gradient(180deg, #ff202018, transparent 55%); content: ""; pointer-events: none; animation: home-core-scan 4.2s ease-in-out infinite; }
+body[data-page="home"] .hero-core > * { z-index: 1; }
+body[data-page="home"] .hero-crosshair { animation: home-crosshair-pulse 3s ease-in-out infinite; }
+body[data-page="home"] .crosshair-b { animation-delay: 1.2s; }
+@keyframes home-art-arrive { from { opacity: 0; transform: translateY(25px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes home-orbit-drift { to { transform: rotate(333deg); } }
+@keyframes home-orbit-drift-reverse { to { transform: rotate(-325deg); } }
+@keyframes home-orbit-glow { 50% { border-color: rgba(255,32,32,.48); box-shadow: 0 0 22px #ff20201a; } }
+@keyframes home-core-float { 50% { transform: translateY(-9px) rotate(-1deg); box-shadow: 0 28px 80px #000, 0 0 58px #bd17152b; } }
+@keyframes home-core-scan { 0%, 100% { transform: translateY(0); opacity: .25; } 50% { transform: translateY(105px); opacity: .75; } }
+@keyframes home-signal-pulse { 50% { opacity: .95; } }
+@keyframes home-crosshair-pulse { 50% { opacity: .35; box-shadow: 0 0 12px #ff2020; } }
 .hero-meta { display: flex; justify-content: space-between; padding: 19px 0 0; border-top: 1px solid var(--border); color: #737373; font-size: 8px; }
 .hero-meta a { color: #aaa; }
 .hero-meta a:hover { color: var(--accent); }
@@ -280,6 +298,18 @@ img { max-width: 100%; display: block; }
 .product-metric-copy { display: grid; gap: 3px; min-width: 0; }
 .product-metric-copy strong { color: #eee; font-family: var(--mono); font-size: 10px; font-weight: 600; line-height: 1.2; }
 .product-metric-copy small { overflow: hidden; color: #777; font-family: var(--mono); font-size: 6px; letter-spacing: .06em; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.product-date-info { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; align-items: center; }
+.product-date-info--card { margin-top: 4px; padding: 11px 0 12px; border-top: 1px solid #292929; }
+.product-date-item { display: grid; gap: 4px; min-width: 0; }
+.product-date-item > span { color: #777; font-family: var(--mono); font-size: 6px; letter-spacing: .09em; }
+.product-date-item time { color: #bbb; font-size: 9px; }
+.product-relative-time { grid-column: 1 / -1; width: fit-content; color: #aaa; font-family: var(--mono); font-size: 8px; }
+.product-relative-time::before { content: "↻"; margin-right: 6px; color: var(--accent); }
+.product-new-badge { position: absolute; top: 8px; right: 0; padding: 4px 7px; border: 1px solid #764044; background: #301619; color: #ff9da2; font-family: var(--mono); font-size: 7px; font-weight: 700; letter-spacing: .12em; animation: new-badge-pulse 2.4s ease-in-out infinite; }
+.product-date-info--detail { width: 100%; padding: 12px 0; border-top: 1px solid #292929; border-bottom: 1px solid #292929; }
+.product-date-info--detail .product-date-item time { color: #ddd; font-size: 10px; }
+.product-date-info--detail .product-relative-time { margin-top: 2px; }
+@keyframes new-badge-pulse { 50% { box-shadow: 0 0 18px #ff202030; border-color: #a1545c; } }
 .product-metrics--detail { width: 100%; padding: 13px 0; border-top: 1px solid #292929; border-bottom: 1px solid #292929; }
 .product-metrics--detail .product-metric { gap: 9px; }
 .product-metrics--detail .product-metric-icon { font-size: 16px; }

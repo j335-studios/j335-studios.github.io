@@ -33,7 +33,7 @@ function renderSignedOut() {
       <button class="google-button" type="button" data-google-signin><span class="google-g" aria-hidden="true">G</span> Entrar com Google</button>
     </div>
     <div class="account-columns">
-      <article class="account-card"><p class="eyebrow">COMPRAS</p><h3>Seus produtos</h3><p>Compras e downloads ainda não estão conectados. O login não concede acesso a produtos pagos.</p><a class="text-link" href="products.html">Ver produtos ↗</a></article>
+      <article class="account-card"><p class="eyebrow">COMPRAS</p><h3>Seus produtos</h3><p>Compras e downloads ainda não estão conectados. O login não concede acesso a produtos pagos.</p><a class="text-link" href="/products/">Ver produtos ↗</a></article>
       <article class="account-card"><p class="eyebrow">CONTA</p><h3>Autenticação Firebase</h3><p>Use sua conta Google. O J335-STUDiOS não recebe nem armazena sua senha.</p></article>
     </div>
   `;
@@ -54,7 +54,7 @@ function renderSignedIn(user) {
       <button class="button button-outline" type="button" data-google-signout>Sair da conta</button>
     </div>
     <div class="account-columns">
-      <article class="account-card"><p class="eyebrow">COMPRAS E DOWNLOADS</p><h3>Nenhuma compra verificada</h3><p>Este site ainda não integra pagamentos, licenças ou entrega de arquivos. Entrar não libera downloads.</p><a class="text-link" href="products.html">Ver catálogo ↗</a></article>
+      <article class="account-card"><p class="eyebrow">COMPRAS E DOWNLOADS</p><h3>Nenhuma compra verificada</h3><p>Este site ainda não integra pagamentos, licenças ou entrega de arquivos. Entrar não libera downloads.</p><a class="text-link" href="/products/">Ver catálogo ↗</a></article>
       <article class="account-card"><p class="eyebrow">SESSÃO</p><h3>Conta autenticada</h3><p>Último acesso: ${escapeHtml(lastSignIn)}</p></article>
     </div>
   `;

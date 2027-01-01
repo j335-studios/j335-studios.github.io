@@ -4,27 +4,27 @@ Site estático e responsivo para o estúdio J335-STUDiOS. O projeto usa HTML, CS
 
 ## Executar localmente
 
-Instale as dependências com `npm install` e execute `npm run serve`; abra `http://localhost:8000`. Servir por HTTP é necessário para os módulos e para os fluxos do Firebase. Os produtos, preços, textos da licença e links externos ficam centralizados em `js/data.js`.
+Instale as dependências com `npm install` e execute `npm run serve`; abra `http://localhost:8000`. O servidor local resolve os mesmos caminhos limpos usados no GitHub Pages, como `/products/` e `/product-details/?id=<identificador>`. Servir por HTTP é necessário para os módulos e para os fluxos do Firebase. Os produtos, preços, textos da licença e links externos ficam centralizados em `js/data.js`.
 
 ## Páginas
 
-- Início: `index.html`
-- Catálogo: `products.html`
-- Detalhes do produto: `product-details.html?id=<identificador-publicado>`
-- Desenvolvedores: `developers.html`
-- Sobre o estúdio: `about.html`
-- Licença: `license.html`
-- Suporte: `support.html`
-- Conta Firebase: `account.html`
-- Comunidade: `community.html`
+- Início: `/`
+- Catálogo: `/products/`
+- Detalhes do produto: `/product-details/?id=<identificador-publicado>`
+- Desenvolvedores: `/developers/`
+- Sobre o estúdio: `/about/`
+- Licença: `/license/`
+- Suporte: `/support/`
+- Conta Firebase: `/account/`
+- Comunidade: `/community/`
 
 O painel administrativo não faz parte da versão publicada no GitHub Pages.
 
 ## GitHub Pages
 
-Publique a raiz do repositório como origem do GitHub Pages. As páginas e os recursos usam caminhos relativos para funcionar em subpastas do projeto. O domínio `j335-studios.github.io` já está autorizado no Firebase Authentication.
+Publique a raiz do repositório como origem do GitHub Pages. O Jekyll precisa estar habilitado para processar os permalinks YAML no início dos arquivos HTML; mantenha removido o arquivo `.nojekyll`. As páginas usam caminhos limpos terminados em `/` e os recursos usam caminhos absolutos a partir do domínio. O domínio `j335-studios.github.io` já está autorizado no Firebase Authentication.
 
-Este workspace não está conectado por Git ao repositório público [j335-studios/j335-studios.github.io](https://github.com/j335-studios/j335-studios.github.io). O conteúdo atualmente publicado nesse repositório é diferente; as alterações desta pasta não são publicadas automaticamente.
+Este clone é a origem do site público no repositório [j335-studios/j335-studios.github.io](https://github.com/j335-studios/j335-studios.github.io). O workspace principal de desenvolvimento é separado e não publica alterações automaticamente.
 
 ## Configurar Firebase
 

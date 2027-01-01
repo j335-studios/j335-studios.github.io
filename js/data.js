@@ -51,13 +51,13 @@ window.J335 = {
     ]
   },
   pages: [
-    { title: "Início", href: "index.html", terms: "home página inicial estúdio studio" },
-    { title: "Produtos", href: "products.html", terms: "products catálogo complementos add-ons" },
-    { title: "Desenvolvedores", href: "developers.html", terms: "developers tecnologia engenharia documentação" },
-    { title: "Sobre", href: "about.html", terms: "about missão estúdio criador" },
-    { title: "Comunidade", href: "community.html", terms: "fórum discussões conversar experiências usuários desenvolvedores" },
-    { title: "Licença", href: "license.html", terms: "license termos uso" },
-    { title: "Suporte", href: "support.html", terms: "support ajuda dúvidas contato" },
-    { title: "Conta", href: "account.html", terms: "account perfil entrar login" }
+    { title: "Início", href: "/", terms: "home página inicial estúdio studio" },
+    { title: "Produtos", href: "/products/", terms: "products catálogo complementos add-ons" },
+    { title: "Desenvolvedores", href: "/developers/", terms: "developers tecnologia engenharia documentação" },
+    { title: "Sobre", href: "/about/", terms: "about missão estúdio criador" },
+    { title: "Comunidade", href: "/community/", terms: "fórum discussões conversar experiências usuários desenvolvedores" },
+    { title: "Licença", href: "/license/", terms: "license termos uso" },
+    { title: "Suporte", href: "/support/", terms: "support ajuda dúvidas contato" },
+    { title: "Conta", href: "/account/", terms: "account perfil entrar login" }
   ]
 };
