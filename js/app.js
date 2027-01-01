@@ -47,103 +47,103 @@
     } catch {
       return "";
     }
+  }
 
-    function markdownToHtml(markdown) {
-      const source = String(markdown || "").replace(/\r\n?/g, "\n").trim();
-      if (!source) return "";
+  function markdownToHtml(markdown) {
+    const source = String(markdown || "").replace(/\r\n?/g, "\n").trim();
+    if (!source) return "";
 
-      function inline(text) {
-        let html = escapeHtml(text);
-        html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
-        html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-        html = html.replace(/__([^_]+)__/g, "<strong>$1</strong>");
-        html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
-        html = html.replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-        return html;
-      }
-
-      const lines = source.split("\n");
-      let html = "";
-      let paragraph = [];
-      let listType = "";
-      let code = [];
-      let inCode = false;
-
-      const flushParagraph = () => {
-        if (!paragraph.length) return;
-        html += `<p>${inline(paragraph.join(" "))}</p>`;
-        paragraph = [];
-      };
-      const closeList = () => {
-        if (!listType) return;
-        html += `</${listType}>`;
-        listType = "";
-      };
-
-      lines.forEach((line) => {
-        if (/^```/.test(line.trim())) {
-          flushParagraph();
-          closeList();
-          if (inCode) {
-            html += `<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`;
-            code = [];
-            inCode = false;
-          } else {
-            inCode = true;
-          }
-          return;
-        }
-        if (inCode) {
-          code.push(line);
-          return;
-        }
-        if (!line.trim()) {
-          flushParagraph();
-          closeList();
-          return;
-        }
-        const heading = line.match(/^(#{1,3})\s+(.+)$/);
-        if (heading) {
-          flushParagraph();
-          closeList();
-          const level = heading[1].length;
-          html += `<h${level}>${inline(heading[2])}</h${level}>`;
-          return;
-        }
-        if (/^---+$/.test(line.trim()) || /^\*\*\*$/.test(line.trim())) {
-          flushParagraph();
-          closeList();
-          html += "<hr>";
-          return;
-        }
-        if (/^[-*]\s+/.test(line)) {
-          flushParagraph();
-          if (listType !== "ul") {
-            closeList();
-            html += "<ul>";
-            listType = "ul";
-          }
-          html += `<li>${inline(line.replace(/^[-*]\s+/, ""))}</li>`;
-          return;
-        }
-        if (/^\d+\.\s+/.test(line)) {
-          flushParagraph();
-          if (listType !== "ol") {
-            closeList();
-            html += "<ol>";
-            listType = "ol";
-          }
-          html += `<li>${inline(line.replace(/^\d+\.\s+/, ""))}</li>`;
-          return;
-        }
-        closeList();
-        paragraph.push(line);
-      });
-      flushParagraph();
-      closeList();
-      if (inCode) html += `<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`;
+    function inline(text) {
+      let html = escapeHtml(text);
+      html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
+      html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      html = html.replace(/__([^_]+)__/g, "<strong>$1</strong>");
+      html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+      html = html.replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
       return html;
     }
+
+    const lines = source.split("\n");
+    let html = "";
+    let paragraph = [];
+    let listType = "";
+    let code = [];
+    let inCode = false;
+
+    const flushParagraph = () => {
+      if (!paragraph.length) return;
+      html += `<p>${inline(paragraph.join(" "))}</p>`;
+      paragraph = [];
+    };
+    const closeList = () => {
+      if (!listType) return;
+      html += `</${listType}>`;
+      listType = "";
+    };
+
+    lines.forEach((line) => {
+      if (/^```/.test(line.trim())) {
+        flushParagraph();
+        closeList();
+        if (inCode) {
+          html += `<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`;
+          code = [];
+          inCode = false;
+        } else {
+          inCode = true;
+        }
+        return;
+      }
+      if (inCode) {
+        code.push(line);
+        return;
+      }
+      if (!line.trim()) {
+        flushParagraph();
+        closeList();
+        return;
+      }
+      const heading = line.match(/^(#{1,3})\s+(.+)$/);
+      if (heading) {
+        flushParagraph();
+        closeList();
+        const level = heading[1].length;
+        html += `<h${level}>${inline(heading[2])}</h${level}>`;
+        return;
+      }
+      if (/^---+$/.test(line.trim()) || /^\*\*\*$/.test(line.trim())) {
+        flushParagraph();
+        closeList();
+        html += "<hr>";
+        return;
+      }
+      if (/^[-*]\s+/.test(line)) {
+        flushParagraph();
+        if (listType !== "ul") {
+          closeList();
+          html += "<ul>";
+          listType = "ul";
+        }
+        html += `<li>${inline(line.replace(/^[-*]\s+/, ""))}</li>`;
+        return;
+      }
+      if (/^\d+\.\s+/.test(line)) {
+        flushParagraph();
+        if (listType !== "ol") {
+          closeList();
+          html += "<ol>";
+          listType = "ol";
+        }
+        html += `<li>${inline(line.replace(/^\d+\.\s+/, ""))}</li>`;
+        return;
+      }
+      closeList();
+      paragraph.push(line);
+    });
+    flushParagraph();
+    closeList();
+    if (inCode) html += `<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`;
+    return html;
   }
 
   function showToast(message) {
@@ -467,11 +467,19 @@
         : '<section class="empty-state"><h1>Produto não encontrado.</h1><p>Este item não faz parte do catálogo atual.</p><a class="text-link" href="products.html">Voltar aos produtos ↗</a></section>';
       return;
     }
-    mount.setAttribute("aria-busy", "false");
     const status = document.getElementById("detail-sync-status");
+    try {
+      mount.innerHTML = detailMarkup(product);
+    } catch (error) {
+      console.error("Não foi possível apresentar os detalhes do produto.", error);
+      mount.setAttribute("aria-busy", "false");
+      if (status) status.textContent = "Não foi possível apresentar este produto. Tente novamente mais tarde.";
+      mount.innerHTML = '<section class="empty-state"><h1>Não foi possível apresentar este produto.</h1><p>O catálogo foi carregado, mas ocorreu um erro ao preparar os detalhes.</p><a class="text-link" href="products.html">Voltar aos produtos ↗</a></section>';
+      return;
+    }
+    mount.setAttribute("aria-busy", "false");
     if (status) status.textContent = "";
     document.title = `${product.name} — ${site.config.brand}`;
-    mount.innerHTML = detailMarkup(product);
     mount.querySelector("[data-video-cover]")?.addEventListener("error", (event) => {
       event.currentTarget.closest(".product-video-link")?.classList.add("is-fallback");
     }, { once: true });

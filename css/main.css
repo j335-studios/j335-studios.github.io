@@ -166,6 +166,12 @@ img { max-width: 100%; display: block; }
 
 /* Interior page framework */
 .page-main { min-height: 65vh; padding-top: 66px; padding-bottom: 110px; }
+.not-found-page { min-height: 100vh; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding-top: 48px; padding-bottom: 48px; }
+.not-found-brand { margin-bottom: clamp(60px, 12vh, 120px); }
+.not-found-page .eyebrow { margin-bottom: 18px; color: var(--accent); }
+.not-found-page h1 { max-width: 850px; margin: 0; font-size: clamp(48px, 9vw, 112px); line-height: .96; letter-spacing: -.09em; }
+.not-found-page > p:not(.eyebrow) { max-width: 520px; margin: 20px 0 0; color: var(--muted); font-size: 14px; line-height: 1.8; }
+.not-found-code { margin-top: 48px; color: #666; font-family: var(--mono); font-size: 9px; letter-spacing: .12em; }
 .page-intro { max-width: 790px; margin: 0 0 58px; }
 .page-intro .eyebrow { margin-bottom: 17px; }
 .page-intro h1 { margin: 0 0 15px; font-size: clamp(43px, 7vw, 76px); line-height: 1.02; letter-spacing: -.085em; font-weight: 800; }
@@ -193,8 +199,8 @@ img { max-width: 100%; display: block; }
 .product-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 17px; }
 .catalog-card { min-width: 0; border: 1px solid #292929; background: #111; transition: border-color .2s ease, transform .2s ease; }
 .catalog-card:hover { transform: translateY(-3px); border-color: #554040; }
-.catalog-card-image { display: block; aspect-ratio: 1.6 / 1; overflow: hidden; background: #141414; }
-.catalog-card-image img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s ease; }
+.catalog-card-image { display: grid; place-items: center; aspect-ratio: 1.6 / 1; overflow: hidden; background: #141414; }
+.catalog-card-image img { width: 100%; height: 100%; object-fit: contain; transition: transform .4s ease; }
 .catalog-card:hover .catalog-card-image img { transform: scale(1.03); }
 .catalog-card-body { padding: 19px; }
 .catalog-card-meta { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
