@@ -1,32 +1,57 @@
-# 🌐 J335-STUDiOS
+# Site do J335-STUDiOS
 
-Este é o repositório oficial do site **J335-STUDiOS**, utilizado para publicar e apresentar add-ons, recursos e projetos desenvolvidos para **Minecraft Bedrock Edition (MCPE)**.
+Site estático e responsivo para o estúdio J335-STUDiOS. O projeto usa HTML, CSS e JavaScript sem framework, Bootstrap 5.3 e ícones Font Awesome. Não requer etapa de compilação. Firebase Authentication e Cloud Firestore alimentam o catálogo, a conta, o painel e a comunidade.
 
-## ✅ Estado do Projeto
-🚧 **Em desenvolvimento ativo**  
-📌 Versão atual do site: `v1.0`  
-🔹 Conteúdo inicial disponível  
-🔹 Estrutura visual personalizada  
-🔹 Licenciamento via Apache 2.0
+## Executar localmente
 
-## 🌍 Acesse o site
-🔗 **https://j335-studios.github.io**
+Instale as dependências com `npm install` e execute `npm run serve`; abra `http://localhost:8000`. Servir por HTTP é necessário para os módulos e para os fluxos do Firebase. Os produtos, preços, textos da licença e links externos ficam centralizados em `js/data.js`.
 
-## 📂 Funcionalidades
-- ✅ Apresentação de add-ons
-- ✅ Página inicial responsiva
-- ⏳ Downloads organizados
-- ⏳ Página de projetos futuros
-- ⏳ Suporte a múltiplos idiomas
-- ⏳ Formulário de contato
+## Páginas
 
-## 🛠️ Tecnologias usadas
-- HTML5
-- CSS3 / Bootstrap
-- JavaScript
-- GitHub Pages
+- Início: `index.html`
+- Catálogo: `products.html`
+- Detalhes do produto: `product-details.html?id=<identificador-publicado>`
+- Desenvolvedores: `developers.html`
+- Sobre o estúdio: `about.html`
+- Licença: `license.html`
+- Suporte: `support.html`
+- Conta Firebase: `account.html`
+- Comunidade: `community.html`
+- Painel administrativo: `admin.html`
 
-## 📜 Licença
-Este site e seus conteúdos estão sob a [Apache License 2.0](LICENSE).  
-Veja o arquivo `LICENSE` para mais detalhes.
+## GitHub Pages
 
+Publique a raiz do repositório como origem do GitHub Pages. As páginas e os recursos usam caminhos relativos para funcionar em subpastas do projeto. O domínio `j335-studios.github.io` já está autorizado no Firebase Authentication.
+
+Este workspace não está conectado por Git ao repositório público [j335-studios/j335-studios.github.io](https://github.com/j335-studios/j335-studios.github.io). O conteúdo atualmente publicado nesse repositório é diferente; as alterações desta pasta não são publicadas automaticamente.
+
+## Configurar Firebase
+
+1. Crie um projeto Firebase, registre um app Web e habilite Google como provedor em Authentication.
+2. Crie o banco Cloud Firestore e configure os domínios autorizados do Authentication para o endereço local e o domínio do GitHub Pages.
+3. Copie `apiKey`, `authDomain`, `projectId` e `appId` do app Web para `js/firebase-config.js`. Esses valores de configuração Web são públicos; a proteção depende das regras do Firestore. Nunca coloque uma chave privada ou credenciais de Admin SDK no site.
+4. O projeto já aponta para `j335-studios-335` como padrão. Em um terminal com acesso à conta, rode `npm install`, `npm exec -- firebase login` e `npm exec -- firebase projects:list`; confirme o projeto e então `npm run deploy:firestore` publica as regras e índices. Antes da publicação, valide as regras localmente com `npm run test:rules` (requer Java 25+).
+5. Entre uma vez no site com a conta que será administradora e copie o UID em **Authentication → Users**. Em ambiente local confiável, autentique o Google Cloud SDK com `gcloud auth application-default login`, defina `$env:GCLOUD_PROJECT = "j335-studios-335"` e execute `npm run admin:claim -- "UID"`. O script confirma o projeto e pede confirmação antes de alterar a conta. Nunca execute o Firebase Admin SDK no navegador nem coloque uma chave privada no repositório. Depois, encerre e inicie a sessão novamente para atualizar o token.
+
+O provedor Google e o domínio `j335-studios.github.io` foram conferidos no Firebase Authentication. O acesso administrativo é validado tanto pela custom claim quanto pelas regras do Firestore. Leitores não autenticados podem ler produtos publicados e tópicos publicados. Usuários autenticados podem publicar tópicos e respostas e enviar sugestões privadas e denúncias. Somente administradores podem cadastrar/publicar produtos, revisar sugestões e moderar tópicos. Não há upload de arquivos. A página **Conta** usa o mesmo login Google do Firebase; autenticar não valida compras nem libera downloads.
+
+No painel, cada produto pode receber um link opcional de vídeo do YouTube, documentação/suporte e etapas de instalação. Os detalhes públicos exibem recursos, compatibilidade, instruções e notas de versão. O vídeo usa a miniatura oficial do YouTube como capa clicável e abre o vídeo em outra aba; nenhum player incorporado é carregado.
+
+Os carregamentos da conta, comunidade, painel, detalhes de produtos e sincronização do catálogo usam skeletons responsivos reutilizáveis. O site também usa transições entre páginas e animações discretas ao rolar; as animações respeitam a configuração de movimento reduzido do sistema.
+
+### Catálogo
+
+Os produtos disponíveis vêm do Firestore quando o catálogo está publicado no Firebase. O catálogo estático não contém listagens demonstrativas. No painel administrativo, cada item pode ser salvo como rascunho ou publicado.
+
+## Itens que exigem configuração externa
+
+- Disponibilidade, compatibilidade com versões do Minecraft, instruções de instalação e histórico de versões do produto ainda precisam ser confirmados.
+- O checkout só abre quando o administrador cadastrar no produto um link HTTPS de compra/entrega. O site não processa pagamentos.
+- Doações são abertas pelo link HTTPS informado em `config.links.donation` (`ko-fi.com/j335studios`).
+- Conta, comunidade e painel usam Google Authentication quando o Firebase estiver configurado; o login não verifica compras.
+- O Firebase requer uma origem HTTPS ou ambiente local servido por HTTP; abrir as páginas diretamente como `file://` não permite todos os fluxos de autenticação.
+- O suporte abre um rascunho no aplicativo de e-mail do visitante; o site não envia nem armazena as mensagens.
+
+## Recursos externos
+
+Bootstrap CSS, Font Awesome e as fontes preferenciais são carregados de CDNs públicos. A folha de estilos define fontes de sistema alternativas.

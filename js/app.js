@@ -1,0 +1,518 @@
+(function () {
+  "use strict";
+  const site = window.J335;
+  if (!site) {
+    throw new Error("Os dados do site J335 não foram carregados.");
+  }
+
+  const pageId = document.body.dataset.page || "home";
+  if (pageId === "product-details") {
+    Promise.all([import("./youtube.js"), import("./skeleton.js")]).then(([youtube, skeleton]) => {
+      const { youtubeVideoId } = youtube;
+      window.J335YouTubeVideoId = youtubeVideoId;
+      window.J335SetSkeleton = skeleton.setSkeleton;
+      window.dispatchEvent(new Event("j335:youtube-helper-ready"));
+    }).catch((error) => {
+      console.error("Não foi possível carregar os utilitários de detalhes do produto.", error);
+    });
+  }
+  const pageNames = {
+    home: "Início",
+    products: "Produtos",
+    "product-details": "Produtos",
+    developers: "Desenvolvedores",
+    about: "Sobre",
+    community: "Comunidade",
+    license: "Licença",
+    support: "Suporte",
+    account: "Conta",
+    admin: "Painel administrativo"
+  };
+  let toastRegion;
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[character]);
+  }
+
+  function secureHttpsUrl(value) {
+    if (typeof value !== "string" || !value.trim()) return "";
+    try {
+      const url = new URL(value.trim());
+      return url.protocol === "https:" ? url.href : "";
+    } catch {
+      return "";
+    }
+  }
+
+  function showToast(message) {
+    if (!toastRegion) {
+      toastRegion = document.createElement("div");
+      toastRegion.className = "toast-region";
+      toastRegion.setAttribute("role", "status");
+      toastRegion.setAttribute("aria-live", "polite");
+      document.body.append(toastRegion);
+    }
+    const toast = document.createElement("div");
+    toast.className = "toast-message";
+    toast.textContent = message;
+    toastRegion.append(toast);
+    window.setTimeout(() => toast.remove(), 4200);
+  }
+
+  function money(amount) {
+    return new Intl.NumberFormat(site.config.locale, {
+      style: "currency",
+      currency: site.config.currency
+    }).format(amount);
+  }
+
+  function headerMarkup() {
+    const current = pageNames[pageId];
+    const navigation = site.pages.filter((page) => page.title !== "Licença" && page.title !== "Conta");
+    const linkMarkup = navigation.map((page) => `
+      <a href="${page.href}"${current === page.title ? ' aria-current="page"' : ""}>${escapeHtml(page.title)}</a>
+    `).join("");
+    const mobileLinks = [...navigation, ...site.pages.filter((page) => page.title === "Licença")].map((page) => `
+      <a href="${page.href}"${current === page.title ? ' aria-current="page"' : ""}>${escapeHtml(page.title)}</a>
+    `).join("");
+    return `
+      <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
+      <header class="site-header">
+        <div class="nav-inner">
+          <a class="brand" href="index.html" aria-label="Página inicial do J335-STUDiOS">
+            <span class="brand-mark" aria-hidden="true">J335</span><span class="brand-name">J335-<span>STUDiOS</span></span>
+          </a>
+          <nav class="primary-nav" aria-label="Navegação principal">${linkMarkup}</nav>
+          <div class="nav-actions">
+            <button class="icon-button" type="button" data-open-search aria-label="Buscar no site" title="Buscar (/)"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+            <a class="account-link" href="account.html"><span aria-hidden="true"><i class="fa-regular fa-user"></i></span><span>Conta</span></a>
+            <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Abrir navegação"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+          </div>
+        </div>
+        <nav class="mobile-menu" id="mobile-menu" aria-label="Navegação para dispositivos móveis">${mobileLinks}<a href="account.html"${current === "Conta" ? ' aria-current="page"' : ""}>Conta</a></nav>
+      </header>
+      <div class="search-dialog" id="search-dialog" role="dialog" aria-modal="true" aria-labelledby="search-heading" aria-hidden="true">
+        <div class="search-dialog-inner">
+          <div class="search-dialog-head"><p class="eyebrow" id="search-heading">BUSCA J335-STUDiOS</p><button class="dialog-close" type="button" data-close-search aria-label="Fechar busca">×</button></div>
+          <label class="sr-only" for="global-search">Buscar produtos e páginas</label>
+          <input class="global-search-input" id="global-search" type="search" placeholder="Buscar produtos, páginas e assuntos..." autocomplete="off">
+          <div class="global-search-results" id="global-search-results"><p>Experimente “Iron Furnaces”, “licença” ou “desenvolvedores”.</p></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function footerMarkup() {
+    const columns = [
+      { label: "EXPLORAR", links: [["Produtos", "products.html"], ["Desenvolvedores", "developers.html"], ["Comunidade", "community.html"], ["Sobre o estúdio", "about.html"]] },
+      { label: "RECURSOS", links: [["Suporte", "support.html"], ["Licença", "license.html"], ["Conta", "account.html"], ["Painel administrativo", "admin.html"]] },
+      { label: "ACOMPANHE", links: [["Jenn335 no YouTube", site.config.links.youtube]] }
+    ];
+    return `
+      <footer class="site-footer">
+        <div class="footer-inner">
+          <div class="footer-top">
+            <div class="footer-brand">
+              <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">J335</span><span class="brand-name">J335-<span>STUDiOS</span></span></a>
+              <p>Inovação independente. Sistemas inteligentes. Experiências poderosas para Minecraft Bedrock.</p>
+            </div>
+            ${columns.map((column) => `
+              <div class="footer-col"><p class="eyebrow">${column.label}</p>
+                ${column.links.map(([label, href]) => `<a href="${escapeHtml(href)}"${href.startsWith("http") ? ' target="_blank" rel="noopener noreferrer"' : ""}>${escapeHtml(label)}${href.startsWith("http") ? " ↗" : ""}</a>`).join("")}
+              </div>`).join("")}
+          </div>
+          <div class="footer-bottom"><span>© ${new Date().getFullYear()} J335-STUDiOS · CRIADO POR JENN335</span><a href="license.html">LICENÇA E USO</a><span>DESENVOLVIDO DE FORMA INDEPENDENTE</span></div>
+        </div>
+      </footer>
+    `;
+  }
+
+  function setupNavigation() {
+    const header = document.getElementById("site-header");
+    if (header) header.innerHTML = headerMarkup();
+    const footer = document.getElementById("site-footer");
+    if (footer) footer.innerHTML = footerMarkup();
+
+    const mobileMenu = document.getElementById("mobile-menu");
+    const menuToggle = document.querySelector(".menu-toggle");
+    menuToggle?.addEventListener("click", () => {
+      const open = menuToggle.getAttribute("aria-expanded") !== "true";
+      menuToggle.setAttribute("aria-expanded", String(open));
+      menuToggle.setAttribute("aria-label", open ? "Fechar navegação" : "Abrir navegação");
+      mobileMenu?.classList.toggle("is-open", open);
+    });
+
+    setupSearch();
+  }
+
+  function setupSearch() {
+    const dialog = document.getElementById("search-dialog");
+    const input = document.getElementById("global-search");
+    const results = document.getElementById("global-search-results");
+    const openButton = document.querySelector("[data-open-search]");
+    if (!dialog || !input || !results || !openButton) return;
+
+    const close = () => {
+      dialog.classList.remove("is-open");
+      dialog.setAttribute("aria-hidden", "true");
+      document.body.style.overflow = "";
+      openButton.focus();
+    };
+    const open = () => {
+      dialog.classList.add("is-open");
+      dialog.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+      input.focus();
+    };
+    openButton.addEventListener("click", open);
+    dialog.querySelector("[data-close-search]")?.addEventListener("click", close);
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) close();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && dialog.classList.contains("is-open")) close();
+      if (event.key === "/" && !dialog.classList.contains("is-open") && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
+        event.preventDefault();
+        open();
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        open();
+      }
+    });
+
+    input.addEventListener("input", () => {
+      const query = input.value.trim().toLowerCase();
+      if (!query) {
+        results.innerHTML = "<p>Experimente “Iron Furnaces”, “licença” ou “desenvolvedores”.</p>";
+        return;
+      }
+      const productResults = site.products.filter((product) => `${product.name} ${product.category} ${product.shortDescription}`.toLowerCase().includes(query))
+        .map((product) => ({ title: product.name, href: `product-details.html?id=${encodeURIComponent(product.id)}`, type: "PRODUTO" }));
+      const pageResults = site.pages.filter((page) => `${page.title} ${page.terms}`.toLowerCase().includes(query))
+        .map((page) => ({ title: page.title, href: page.href, type: "PÁGINA" }));
+      const matches = [...productResults, ...pageResults].slice(0, 7);
+      results.innerHTML = matches.length
+        ? matches.map((item) => `<a href="${escapeHtml(item.href)}"><span>${escapeHtml(item.title)}</span><span>${item.type} ↗</span></a>`).join("")
+        : "<p>Nenhum resultado. Tente outro termo de busca.</p>";
+    });
+  }
+
+  function setupPrices() {
+    document.querySelectorAll("[data-price='regular']").forEach((element) => {
+      element.textContent = money(site.config.prices.regular);
+    });
+  }
+
+  function productCard(product) {
+    const description = product.shortDescription || product.description || "";
+    return `
+      <article class="catalog-card">
+        <a class="catalog-card-image" href="product-details.html?id=${encodeURIComponent(product.id)}" tabindex="-1" aria-hidden="true"><img src="${escapeHtml(product.image || "assets/images/studios.png")}" alt=""></a>
+        <div class="catalog-card-body">
+          <div class="catalog-card-meta"><span class="tag">${escapeHtml(product.category)}</span><span>${escapeHtml(product.status)}</span></div>
+          <h2>${escapeHtml(product.name)}</h2><p>${escapeHtml(description)}</p>
+          <div class="catalog-card-specs"><div><span>VERSÃO</span><strong>${escapeHtml(product.version || "A confirmar")}</strong></div><div><span>COMPATIBILIDADE</span><strong>${escapeHtml(product.compatibility || "A confirmar")}</strong></div></div>
+          <div class="catalog-card-foot"><strong>${money(Number(product.price ?? site.config.prices.regular))}</strong><a href="product-details.html?id=${encodeURIComponent(product.id)}">Ver detalhes ↗</a></div>
+        </div>
+      </article>
+    `;
+  }
+
+  function setupCatalog() {
+    const grid = document.getElementById("product-grid");
+    if (!grid) return;
+    const search = document.getElementById("product-search");
+    const sort = document.getElementById("product-sort");
+    const count = document.getElementById("results-count");
+    const allCount = document.getElementById("count-all");
+    const radios = [...document.querySelectorAll('input[name="category"]')];
+    const clear = document.getElementById("clear-filters");
+
+    function render() {
+      if (allCount) allCount.textContent = String(site.products.length).padStart(2, "0");
+      const query = (search?.value || "").trim().toLowerCase();
+      const category = radios.find((radio) => radio.checked)?.value || "all";
+      let products = site.products.filter((product) => {
+        const matchesCategory = category === "all" || product.category === category;
+        const matchesSearch = `${product.name} ${product.category} ${product.shortDescription} ${product.status}`.toLowerCase().includes(query);
+        return matchesCategory && matchesSearch;
+      });
+      if (sort?.value === "name") products.sort((a, b) => a.name.localeCompare(b.name));
+      if (sort?.value === "price-low") products.sort((a, b) => a.price - b.price);
+      if (sort?.value === "price-high") products.sort((a, b) => b.price - a.price);
+      if (count) count.textContent = `${String(products.length).padStart(2, "0")} ${products.length === 1 ? "PRODUTO" : "PRODUTOS"}`;
+      grid.innerHTML = products.length
+        ? products.map(productCard).join("")
+        : '<div class="empty-state">Nenhum produto corresponde a estes filtros. Tente outra busca ou categoria.</div>';
+    }
+
+    window.addEventListener("j335:products-updated", render);
+    search?.addEventListener("input", render);
+    sort?.addEventListener("change", render);
+    radios.forEach((radio) => radio.addEventListener("change", render));
+    clear?.addEventListener("click", () => {
+      if (search) search.value = "";
+      if (sort) sort.value = "featured";
+      const allRadio = radios.find((radio) => radio.value === "all");
+      if (allRadio) allRadio.checked = true;
+      render();
+      search?.focus();
+    });
+    search?.addEventListener("keydown", (event) => {
+      if (event.key === "/") event.stopPropagation();
+    });
+    render();
+  }
+
+  function detailMarkup(product) {
+    const description = product.shortDescription || product.description || "";
+    const features = (product.features || []).map((feature) => `<li>${escapeHtml(feature)}</li>`).join("");
+    const tierRows = (product.tiers || []).map((tier) => `<tr><td>${escapeHtml(tier.name)}</td><td>${escapeHtml(tier.slots)} espaços</td></tr>`).join("");
+    const hasTiers = tierRows.length > 0;
+    const price = Number(product.price ?? site.config.prices.regular);
+    const youtubeVideoId = window.J335YouTubeVideoId?.(product.youtubeUrl) || "";
+    const purchaseUrl = secureHttpsUrl(product.externalUrl);
+    const donationUrl = secureHttpsUrl(site.config.links.donation);
+    const installationSteps = String(product.installation || "").split(/\r?\n/).map((step) => step.trim()).filter(Boolean);
+    const installationMarkup = installationSteps.length
+      ? `<ol class="install-steps">${installationSteps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol>`
+      : '<p class="body-copy">As instruções de instalação ainda não foram adicionadas para este produto.</p>';
+    const videoMarkup = youtubeVideoId ? `
+      <section class="product-video-section">
+        <p class="eyebrow">VÍDEO DO PRODUTO</p><h2>Veja o ${escapeHtml(product.name)} em ação.</h2>
+        <a class="product-video-link" href="https://www.youtube.com/watch?v=${youtubeVideoId}" target="_blank" rel="noopener noreferrer" aria-label="Assistir ao vídeo de ${escapeHtml(product.name)} no YouTube, em nova aba">
+          <img data-video-cover src="https://i.ytimg.com/vi/${youtubeVideoId}/hqdefault.jpg" alt="Capa do vídeo sobre ${escapeHtml(product.name)} no YouTube" loading="lazy" referrerpolicy="no-referrer">
+          <span class="video-play-button" aria-hidden="true"></span>
+          <span class="video-cover-fallback" aria-hidden="true"><strong>${escapeHtml(product.name)}</strong><span>Abrir o vídeo no YouTube</span></span>
+        </a>
+        <p class="form-note">O vídeo será aberto no YouTube.</p>
+      </section>` : "";
+    return `
+      <a class="product-back" href="products.html">← Todos os produtos</a>
+      <section class="product-detail-hero">
+        <div class="detail-art"><img src="${escapeHtml(product.image || "assets/images/studios.png")}" alt="${escapeHtml(product.alt || product.name)}">${product.image ? '<span class="preview-caption">ILUSTRAÇÃO CONCEITUAL · NÃO É IMAGEM DO JOGO</span>' : ""}</div>
+        <div class="detail-summary">
+          <div class="tag-row"><span class="tag">${escapeHtml(product.category)}</span><span class="tag tag-muted">${escapeHtml(product.status)}</span></div>
+          <h1>${escapeHtml(product.name)}<span class="period">.</span></h1>
+          <p>${escapeHtml(description)}</p>
+          <div class="product-facts"><div><span>VERSÃO</span><strong>${escapeHtml(product.version || "A confirmar")}</strong></div><div><span>DESENVOLVEDOR</span><strong>${escapeHtml(product.developer || site.config.brand)}</strong></div><div><span>COMPATIBILIDADE</span><strong>${escapeHtml(product.compatibility || "A confirmar")}</strong></div><div><span>PREÇO</span><strong>${money(price)}</strong></div></div>
+          <div class="demo-notice">${product.externalUrl ? "Consulte o link do produto para informações de acesso e disponibilidade." : "Listagem demonstrativa. Compatibilidade, disponibilidade para download e informações de lançamento ainda não foram confirmadas."}</div>
+          <div class="detail-actions"><button class="text-link" type="button" data-share-product>Compartilhar produto <span aria-hidden="true">↗</span></button></div>
+        </div>
+      </section>
+      <div class="detail-content-grid">
+        <div class="detail-main-column">
+          <section><p class="eyebrow">VISÃO GERAL / 01</p><h2>${product.tiers?.length ? "Armazenamento organizado." : "Sobre o produto."}</h2><p class="body-copy">${escapeHtml(description)}</p></section>
+          ${videoMarkup}
+          ${features ? `<section><p class="eyebrow">RECURSOS / 02</p><h2>Recursos do produto.</h2><ul class="feature-list">${features}</ul></section>` : ""}
+          ${hasTiers ? `<section><p class="eyebrow">SISTEMA DE ARMAZENAMENTO / 03</p><h2>Especificações por nível.</h2><p class="body-copy">As capacidades abaixo correspondem às especificações fornecidas para o produto.</p><table class="tier-table"><thead><tr><th>Nível</th><th style="text-align:right">Capacidade</th></tr></thead><tbody>${tierRows}</tbody></table><button class="text-link copy-tiers" type="button" data-copy-tiers>Copiar especificações <span aria-hidden="true">↗</span></button></section>` : ""}
+          <section><p class="eyebrow">INSTALAÇÃO</p><h2>Comece a usar.</h2>${installationMarkup}${product.documentationUrl ? `<a class="text-link documentation-link" href="${escapeHtml(product.documentationUrl)}" target="_blank" rel="noopener noreferrer">Abrir documentação e suporte ↗</a>` : ""}</section>
+          ${product.changelog ? `<section><p class="eyebrow">HISTÓRICO DE VERSÕES</p><h2>Notas de versão.</h2><div class="history-item"><span>${escapeHtml(product.version || "Versão")}</span><div><strong>Notas do produto</strong><small>${escapeHtml(product.changelog)}</small></div></div></section>` : ""}
+          <section><p class="eyebrow">LICENÇA</p><h2>Termos de uso.</h2><p class="body-copy">Consulte a licença aplicável ao produto antes de usar ou redistribuir.</p><a class="text-link" href="license.html">Ler a licença completa ↗</a></section>
+        </div>
+        <aside class="detail-sidebar">
+          <p class="eyebrow">ACESSO AO PRODUTO</p><h2>Obter ${escapeHtml(product.name)}</h2>
+          <p class="price-display">${money(price)}</p><p class="price-note">${product.externalUrl ? "Preço informado na listagem do produto." : `Preço regular ${money(price)} · acesso a confirmar.`}</p>
+          ${purchaseUrl ? `<a class="button button-primary" href="${escapeHtml(purchaseUrl)}" target="_blank" rel="noopener noreferrer">Acessar produto <span aria-hidden="true">↗</span></a>` : '<button class="button button-primary" type="button" disabled>Compra indisponível</button><p class="form-note">Checkout ainda não configurado para este produto.</p>'}
+          ${donationUrl ? `<a class="button button-outline" href="${escapeHtml(donationUrl)}" target="_blank" rel="noopener noreferrer">Apoiar o estúdio <span aria-hidden="true">↗</span></a>` : ""}
+          <a class="license-link" href="license.html">Licença J335-STUDiOS ↗</a>
+          <ul class="spec-list"><li><span>Categoria</span><b>${escapeHtml(product.category)}</b></li><li><span>Versão</span><b>${escapeHtml(product.version || "A confirmar")}</b></li><li><span>Compatibilidade</span><b>${escapeHtml(product.compatibility || "A confirmar")}</b></li><li><span>Disponibilidade</span><b>${product.externalUrl ? "Link externo" : "A confirmar"}</b></li><li><span>Entrega</span><b>${product.externalUrl ? "Consulte o link" : "Indisponível no protótipo"}</b></li></ul>
+        </aside>
+      </div>
+    `;
+  }
+
+  function setupProductDetails() {
+    const mount = document.getElementById("product-detail-content");
+    if (!mount) return;
+    const productId = new URLSearchParams(window.location.search).get("id") || site.products[0]?.id || "";
+    const product = site.products.find((item) => item.id === productId);
+    if (!product) {
+      if (!site.catalogReady) {
+        if (window.J335SetSkeleton) window.J335SetSkeleton(mount, "detail");
+        mount.setAttribute("aria-busy", "true");
+        const status = document.getElementById("detail-sync-status");
+        if (status) status.textContent = "Carregando os detalhes do produto…";
+        return;
+      }
+      mount.setAttribute("aria-busy", "false");
+      const status = document.getElementById("detail-sync-status");
+      if (status) status.textContent = site.catalogError ? "Não foi possível carregar os produtos do catálogo." : "Produto não encontrado.";
+      mount.innerHTML = site.catalogError
+        ? '<section class="empty-state"><h1>Não foi possível carregar os produtos.</h1><p>Verifique sua conexão com o catálogo e tente novamente.</p><a class="text-link" href="products.html">Voltar aos produtos ↗</a></section>'
+        : '<section class="empty-state"><h1>Produto não encontrado.</h1><p>Este item não faz parte do catálogo atual.</p><a class="text-link" href="products.html">Voltar aos produtos ↗</a></section>';
+      return;
+    }
+    mount.setAttribute("aria-busy", "false");
+    const status = document.getElementById("detail-sync-status");
+    if (status) status.textContent = "";
+    document.title = `${product.name} — ${site.config.brand}`;
+    mount.innerHTML = detailMarkup(product);
+    mount.querySelector("[data-video-cover]")?.addEventListener("error", (event) => {
+      event.currentTarget.closest(".product-video-link")?.classList.add("is-fallback");
+    }, { once: true });
+    mount.querySelector("[data-share-product]")?.addEventListener("click", () => shareProduct(product));
+    mount.querySelector("[data-copy-tiers]")?.addEventListener("click", () => copyProductTiers(product));
+  }
+
+  async function shareProduct(product) {
+    const shareData = {
+      title: `${product.name} — ${site.config.brand}`,
+      text: product.shortDescription,
+      url: window.location.href
+    };
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+        showToast("Link do produto compartilhado.");
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Não foi possível compartilhar o produto.", error);
+          showToast("Não foi possível compartilhar. Tente copiar o endereço da página.");
+        }
+      }
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(shareData.url);
+      showToast("Link do produto copiado.");
+    } catch (error) {
+      console.error("Não foi possível copiar o link do produto.", error);
+      showToast("O compartilhamento não está disponível neste navegador.");
+    }
+  }
+
+  async function copyProductTiers(product) {
+    const text = [
+      `${product.name} — capacidades de armazenamento`,
+      ...product.tiers.map((tier) => `${tier.name}: ${tier.slots} espaços`)
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("Especificações copiadas.");
+    } catch (error) {
+      console.error("Não foi possível copiar as especificações.", error);
+      showToast("A área de transferência não está disponível neste navegador.");
+    }
+  }
+
+  function renderLicense() {
+    const mount = document.getElementById("license-document");
+    if (!mount) return;
+    const sections = site.license.sections.map((section) => `
+      <section id="${escapeHtml(section.id)}">
+        <p class="eyebrow">${escapeHtml(section.label)}</p><h3>${escapeHtml(section.title)}</h3>
+        ${section.text ? `<p>${escapeHtml(section.text)}</p>` : ""}
+        ${section.list ? `<ul>${section.list.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>` : ""}
+      </section>
+    `).join("");
+    mount.innerHTML = `
+      <div class="document-heading"><span class="tag">VERSÃO 1.0</span><span>J335-STUDiOS / TERMOS</span></div>
+      <h2>${escapeHtml(site.license.title)}</h2><p class="legal-lede">${escapeHtml(site.license.intro)}</p>${sections}
+    `;
+    const attribution = mount.querySelector("#attribution p:last-child");
+    if (attribution) {
+      attribution.innerHTML = 'Para solicitar autorização ou esclarecimentos, acesse a página de <a href="support.html">suporte</a>. Este protótipo apresenta o texto inicial da licença para revisão e não constitui aconselhamento jurídico.';
+    }
+  }
+
+  async function copyLicense() {
+    const content = [
+      site.license.title,
+      site.license.intro,
+      ...site.license.sections.flatMap((section) => [
+        section.title,
+        ...(section.text ? [section.text] : []),
+        ...(section.list || [])
+      ])
+    ].join("\n\n");
+    try {
+      await navigator.clipboard.writeText(content);
+      showToast("Texto da licença copiado.");
+    } catch (error) {
+      console.error("Não foi possível copiar o texto da licença.", error);
+      showToast("A área de transferência está indisponível. Selecione e copie o texto da licença manualmente.");
+    }
+  }
+
+  function setupLicense() {
+    renderLicense();
+    document.querySelector("[data-copy-license]")?.addEventListener("click", copyLicense);
+  }
+
+  function setupSupportForm() {
+    const form = document.getElementById("support-form");
+    if (!form) return;
+    const note = form.querySelector(".form-note");
+    if (note) note.textContent = "Ao continuar, seu aplicativo de e-mail será aberto com a mensagem preenchida. Nada será enviado automaticamente.";
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const formData = new FormData(form);
+      const topic = String(formData.get("topic") || "solicitação de suporte");
+      const recipient = site.config.links.supportEmail;
+      if (!recipient) {
+        showToast("O endereço de suporte ainda não está configurado.");
+        return;
+      }
+      const body = [
+        `Nome: ${formData.get("name")}`,
+        `E-mail para resposta: ${formData.get("email")}`,
+        `Assunto: ${topic}`,
+        "",
+        String(formData.get("message") || "")
+      ].join("\n");
+      const query = new URLSearchParams({ subject: `[J335-STUDiOS] ${topic}`, body });
+      window.location.href = `mailto:${encodeURIComponent(recipient)}?${query}`;
+    });
+  }
+
+  function init() {
+    setupNavigation();
+    setupRevealAnimations();
+    setupPrices();
+    setupCatalog();
+    setupProductDetails();
+    setupLicense();
+    setupSupportForm();
+  }
+
+  function setupRevealAnimations() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+    const elements = document.querySelectorAll(
+      ".page-intro, .section-block, .featured-product, .principle-card, .technology-card, .resource-panel, .community-board"
+    );
+    const observer = new IntersectionObserver((entries, currentObserver) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-visible");
+        currentObserver.unobserve(entry.target);
+      });
+    }, { threshold: 0.12 });
+    elements.forEach((element) => {
+      element.classList.add("reveal-on-scroll");
+      observer.observe(element);
+    });
+  }
+
+  window.addEventListener("j335:products-updated", () => {
+    if (pageId === "product-details") setupProductDetails();
+  });
+  window.addEventListener("j335:youtube-helper-ready", () => setupProductDetails());
+  window.addEventListener("j335:catalog-ready", () => {
+    if (pageId === "product-details") setupProductDetails();
+  });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init, { once: true });
+  } else {
+    init();
+  }
+})();
