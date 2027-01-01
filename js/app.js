@@ -28,6 +28,8 @@
     account: "Conta"
   };
   let toastRegion;
+  let ratingContextPromise;
+  const viewedProductIds = new Set();
 
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (character) => ({
@@ -306,6 +308,205 @@
     });
   }
 
+  function formatProductCount(value) {
+    const count = Number(value);
+    return new Intl.NumberFormat(site.config.locale || "pt-BR").format(
+      Number.isSafeInteger(count) && count >= 0 ? count : 0
+    );
+  }
+
+  function productRatingStats(product) {
+    const ratingCount = Number.isSafeInteger(product.ratingCount) && product.ratingCount >= 0
+      ? product.ratingCount
+      : 0;
+    const ratingTotal = Number.isSafeInteger(product.ratingTotal) && product.ratingTotal >= 0
+      ? product.ratingTotal
+      : 0;
+    const average = ratingCount ? ratingTotal / ratingCount : null;
+    return {
+      ratingCount,
+      average: average === null
+        ? "—"
+        : new Intl.NumberFormat(site.config.locale || "pt-BR", {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1
+        }).format(average)
+    };
+  }
+
+  function productMetricsMarkup(product, variant = "card") {
+    const { average, ratingCount } = productRatingStats(product);
+    return `
+      <div class="product-metrics product-metrics--${variant}" aria-label="Métricas do produto">
+        <div class="product-metric product-metric--rating" aria-label="Nota média e avaliações">
+          <span class="product-metric-icon" aria-hidden="true">★</span>
+          <span class="product-metric-copy"><strong data-rating-average>${average}</strong><small data-rating-count>${formatProductCount(ratingCount)} ${ratingCount === 1 ? "avaliação" : "avaliações"}</small></span>
+        </div>
+        <div class="product-metric" aria-label="Visualizações">
+          <span class="product-metric-icon" aria-hidden="true">◉</span>
+          <span class="product-metric-copy"><strong data-product-views>${formatProductCount(product.viewCount)}</strong><small>VISUALIZAÇÕES</small></span>
+        </div>
+        <div class="product-metric" aria-label="Downloads">
+          <span class="product-metric-icon" aria-hidden="true">↓</span>
+          <span class="product-metric-copy"><strong data-product-downloads>${formatProductCount(product.downloadCount)}</strong><small>DOWNLOADS</small></span>
+        </div>
+      </div>
+    `;
+  }
+
+  function refreshProductMetrics(container, product) {
+    const { average, ratingCount } = productRatingStats(product);
+    container.querySelectorAll("[data-rating-average]").forEach((element) => {
+      element.textContent = average;
+    });
+    container.querySelectorAll("[data-rating-count]").forEach((element) => {
+      element.textContent = `${formatProductCount(ratingCount)} ${ratingCount === 1 ? "avaliação" : "avaliações"}`;
+    });
+    container.querySelectorAll("[data-product-views]").forEach((element) => {
+      element.textContent = formatProductCount(product.viewCount);
+    });
+    container.querySelectorAll("[data-product-downloads]").forEach((element) => {
+      element.textContent = formatProductCount(product.downloadCount);
+    });
+  }
+
+  function productRatingWidgetMarkup() {
+    const buttons = Array.from({ length: 5 }, (_, index) => {
+      const rating = index + 1;
+      return `<button class="product-rating-star" type="button" data-rating-value="${rating}" aria-label="Avaliar com ${rating} ${rating === 1 ? "estrela" : "estrelas"}" aria-pressed="false">★</button>`;
+    }).join("");
+    return `
+      <div class="product-rating-widget" data-rating-widget>
+        <div class="product-rating-heading"><span class="eyebrow">AVALIAÇÃO DA COMUNIDADE</span><p>Sua nota ajuda outros jogadores e desenvolvedores.</p></div>
+        <div class="product-rating-stars" role="group" aria-label="Sua avaliação de 1 a 5 estrelas">${buttons}</div>
+        <p class="product-rating-status" data-rating-status role="status" aria-live="polite">Entre com Google ao escolher sua nota. Você pode alterá-la depois.</p>
+      </div>
+    `;
+  }
+
+  function getRatingContext() {
+    if (!ratingContextPromise) {
+      ratingContextPromise = (async () => {
+        const service = await import("./services/firebase.js?v=product-metrics-1");
+        const client = await service.connectFirebase();
+        if (!client) throw new Error("O Firebase não está configurado.");
+
+        const user = await new Promise((resolve, reject) => {
+          let unsubscribe = () => {};
+          unsubscribe = service.observeAuth(client, (currentUser) => {
+            unsubscribe();
+            resolve(currentUser);
+          }, (error) => {
+            unsubscribe();
+            reject(error);
+          });
+        });
+        return { service, client, user };
+      })().catch((error) => {
+        ratingContextPromise = null;
+        throw error;
+      });
+    }
+    return ratingContextPromise;
+  }
+
+  function setupProductRating(container, product) {
+    const widget = container.querySelector("[data-rating-widget]");
+    if (!widget) return;
+    const buttons = [...widget.querySelectorAll("[data-rating-value]")];
+    const status = widget.querySelector("[data-rating-status]");
+    let busy = true;
+
+    const setBusy = (value) => {
+      buttons.forEach((button) => {
+        button.disabled = value;
+      });
+      widget.setAttribute("aria-busy", String(value));
+      busy = value;
+    };
+    const setRating = (value) => {
+      buttons.forEach((button) => {
+        const buttonRating = Number(button.dataset.ratingValue);
+        button.classList.toggle("is-selected", buttonRating <= (value || 0));
+        button.setAttribute("aria-pressed", String(buttonRating === value));
+      });
+    };
+    const saveRating = async (value) => {
+      if (busy) return;
+      setBusy(true);
+      status.textContent = "Salvando sua avaliação…";
+      try {
+        const context = await getRatingContext();
+        let user = context.user;
+        if (!user) {
+          status.textContent = "Entre com sua conta Google para enviar a avaliação…";
+          const credential = await context.service.signInWithGoogle(context.client);
+          user = credential?.user || null;
+          if (!user) {
+            status.textContent = "Conclua o login e escolha uma nota para enviar sua avaliação.";
+            return;
+          }
+          context.user = user;
+        }
+
+        const result = await context.service.submitProductRating(
+          context.client,
+          user,
+          product.id,
+          value
+        );
+        product.ratingTotal = result.ratingTotal;
+        product.ratingCount = result.ratingCount;
+        setRating(result.userRating);
+        refreshProductMetrics(container, product);
+        status.textContent = `Sua avaliação de ${result.userRating}/5 foi salva. Você pode alterá-la quando quiser.`;
+      } catch (error) {
+        console.error("Não foi possível salvar a avaliação do produto.", error);
+        status.textContent = "Não foi possível salvar sua avaliação. Verifique a conexão e tente novamente.";
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    buttons.forEach((button) => {
+      button.addEventListener("click", () => {
+        void saveRating(Number(button.dataset.ratingValue));
+      });
+    });
+
+    getRatingContext().then(async (context) => {
+      if (!context.user) {
+        status.textContent = "Entre com Google ao escolher sua nota. Você pode alterá-la depois.";
+        return;
+      }
+      const savedRating = await context.service.getProductRating(
+        context.client,
+        product.id,
+        context.user.uid
+      );
+      setRating(savedRating);
+      status.textContent = savedRating
+        ? `Sua avaliação atual é ${savedRating}/5. Você pode alterá-la quando quiser.`
+        : "Escolha uma nota; é permitido avaliar uma vez por conta e produto.";
+    }).catch((error) => {
+      console.error("Não foi possível carregar a avaliação do usuário.", error);
+      status.textContent = "Não foi possível carregar sua avaliação. Você ainda pode tentar avaliar.";
+    }).finally(() => {
+      setBusy(false);
+    });
+  }
+
+  function trackProductMetric(container, product, metric) {
+    return import("./services/firebase.js?v=product-metrics-1").then(async (service) => {
+      const client = await service.connectFirebase();
+      if (!client) throw new Error("O Firebase não está configurado.");
+      return service.incrementProductMetric(client, product.id, metric);
+    }).then((count) => {
+      product[metric] = count;
+      refreshProductMetrics(container, product);
+    });
+  }
+
   function productCard(product) {
     const description = product.shortDescription || product.description || "";
     return `
@@ -314,6 +515,7 @@
         <div class="catalog-card-body">
           <div class="catalog-card-meta"><span class="tag">${escapeHtml(product.category)}</span><span>${escapeHtml(product.status)}</span></div>
           <h2>${escapeHtml(product.name)}</h2><p>${escapeHtml(description)}</p>
+          ${productMetricsMarkup(product)}
           <div class="catalog-card-specs"><div><span>VERSÃO</span><strong>${escapeHtml(product.version || "A confirmar")}</strong></div><div><span>COMPATIBILIDADE</span><strong>${escapeHtml(product.compatibility || "A confirmar")}</strong></div></div>
           <div class="catalog-card-foot"><strong>${money(Number(product.price ?? site.config.prices.regular))}</strong><a href="product-details.html?id=${encodeURIComponent(product.id)}">Ver detalhes ↗</a></div>
         </div>
@@ -418,6 +620,7 @@
           <h1>${escapeHtml(product.name)}<span class="period">.</span></h1>
           <p>${escapeHtml(description)}</p>
           <div class="product-facts"><div><span>VERSÃO</span><strong>${escapeHtml(product.version || "A confirmar")}</strong></div><div><span>DESENVOLVEDOR</span><strong>${escapeHtml(product.developer || site.config.brand)}</strong></div><div><span>COMPATIBILIDADE</span><strong>${escapeHtml(product.compatibility || "A confirmar")}</strong></div><div><span>PREÇO</span><strong>${money(price)}</strong></div></div>
+          <div class="product-engagement">${productMetricsMarkup(product, "detail")}${productRatingWidgetMarkup()}</div>
           <div class="demo-notice">${purchaseUrl ? "Consulte o pacote oficial para confirmar requisitos e disponibilidade." : "As informações de acesso e disponibilidade ainda podem ser confirmadas pelo administrador."}</div>
           <div class="detail-actions"><button class="text-link" type="button" data-share-product>Compartilhar produto <span aria-hidden="true">↗</span></button></div>
         </div>
@@ -437,7 +640,7 @@
         <aside class="detail-sidebar">
           <p class="eyebrow">ACESSO AO PRODUTO</p><h2>Obter ${escapeHtml(product.name)}</h2>
           <p class="price-display">${money(price)}</p><p class="price-note">${product.externalUrl ? "Preço informado na listagem do produto." : `Preço regular ${money(price)} · acesso a confirmar.`}</p>
-          ${purchaseUrl ? `<a class="button button-primary" href="${escapeHtml(purchaseUrl)}" target="_blank" rel="noopener noreferrer">Acessar produto <span aria-hidden="true">↗</span></a>` : '<button class="button button-primary" type="button" disabled>Compra indisponível</button><p class="form-note">Checkout ainda não configurado para este produto.</p>'}
+          ${purchaseUrl ? `<a class="button button-primary" href="${escapeHtml(purchaseUrl)}" target="_blank" rel="noopener noreferrer" data-product-download>Acessar produto <span aria-hidden="true">↗</span></a>` : '<button class="button button-primary" type="button" disabled>Compra indisponível</button><p class="form-note">Checkout ainda não configurado para este produto.</p>'}
           ${donationUrl ? `<a class="button button-outline" href="${escapeHtml(donationUrl)}" target="_blank" rel="noopener noreferrer">Apoiar o estúdio <span aria-hidden="true">↗</span></a>` : ""}
           <a class="license-link" href="license.html">Licença J335-STUDiOS ↗</a>
           <ul class="spec-list"><li><span>Categoria</span><b>${escapeHtml(product.category)}</b></li><li><span>Versão</span><b>${escapeHtml(product.version || "A confirmar")}</b></li><li><span>Compatibilidade</span><b>${escapeHtml(product.compatibility || "A confirmar")}</b></li><li><span>Disponibilidade</span><b>${product.externalUrl ? "Link externo" : "A confirmar"}</b></li><li><span>Entrega</span><b>${product.externalUrl ? "Consulte o link" : "Indisponível no protótipo"}</b></li></ul>
@@ -467,6 +670,9 @@
         : '<section class="empty-state"><h1>Produto não encontrado.</h1><p>Este item não faz parte do catálogo atual.</p><a class="text-link" href="products.html">Voltar aos produtos ↗</a></section>';
       return;
     }
+    const youtubeHelperReady = typeof window.J335YouTubeVideoId === "function";
+    if (mount.dataset.renderedProductId === product.id
+      && mount.dataset.youtubeHelperReady === String(youtubeHelperReady)) return;
     const status = document.getElementById("detail-sync-status");
     try {
       mount.innerHTML = detailMarkup(product);
@@ -478,6 +684,8 @@
       return;
     }
     mount.setAttribute("aria-busy", "false");
+    mount.dataset.renderedProductId = product.id;
+    mount.dataset.youtubeHelperReady = String(youtubeHelperReady);
     if (status) status.textContent = "";
     document.title = `${product.name} — ${site.config.brand}`;
     mount.querySelector("[data-video-cover]")?.addEventListener("error", (event) => {
@@ -485,6 +693,19 @@
     }, { once: true });
     mount.querySelector("[data-share-product]")?.addEventListener("click", () => shareProduct(product));
     mount.querySelector("[data-copy-tiers]")?.addEventListener("click", () => copyProductTiers(product));
+    setupProductRating(mount, product);
+    mount.querySelector("[data-product-download]")?.addEventListener("click", () => {
+      trackProductMetric(mount, product, "downloadCount").catch((error) => {
+        console.error("Não foi possível contabilizar o clique de acesso ao produto.", error);
+      });
+    });
+    if (!viewedProductIds.has(product.id)) {
+      viewedProductIds.add(product.id);
+      trackProductMetric(mount, product, "viewCount").catch((error) => {
+        viewedProductIds.delete(product.id);
+        console.error("Não foi possível contabilizar a visualização do produto.", error);
+      });
+    }
     setupProductGallery(mount);
   }
 

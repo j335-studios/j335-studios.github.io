@@ -1,4 +1,4 @@
-import { connectFirebase, getPublishedProducts } from "./services/firebase.js";
+import { connectFirebase, getPublishedProducts } from "./services/firebase.js?v=product-metrics-1";
 import { clearSkeleton, setSkeleton } from "./skeleton.js";
 
 const status = document.getElementById("catalog-sync-status");

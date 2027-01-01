@@ -63,6 +63,88 @@ export async function getPublishedProducts(client) {
   return result.docs.map((snapshot) => ({ id: snapshot.id, ...snapshot.data() }));
 }
 
+export async function incrementProductMetric(client, productId, metric) {
+  if (!["viewCount", "downloadCount"].includes(metric)) {
+    throw new Error("Métrica de produto inválida.");
+  }
+
+  const sdk = client.firestoreSdk;
+  const productRef = sdk.doc(client.db, "products", productId);
+  return sdk.runTransaction(client.db, async (transaction) => {
+    const product = await transaction.get(productRef);
+    if (!product.exists() || product.data().status !== "publicado") {
+      throw new Error("O produto não está disponível para contabilização.");
+    }
+
+    const currentCount = product.data()[metric] ?? 0;
+    if (!Number.isSafeInteger(currentCount) || currentCount < 0 || currentCount >= 2147483647) {
+      throw new Error(`A métrica ${metric} do produto é inválida.`);
+    }
+    const nextCount = currentCount + 1;
+    transaction.update(productRef, { [metric]: nextCount });
+    return nextCount;
+  });
+}
+
+export async function getProductRating(client, productId, userId) {
+  if (!userId) throw new Error("É necessário informar a conta para consultar a avaliação.");
+  const sdk = client.firestoreSdk;
+  const ratingRef = sdk.doc(client.db, "products", productId, "ratings", userId);
+  const rating = await sdk.getDoc(ratingRef);
+  return rating.exists() ? rating.data().rating : null;
+}
+
+export async function submitProductRating(client, user, productId, rating) {
+  if (!user?.uid) throw new Error("Entre com uma conta Google para avaliar.");
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    throw new Error("A avaliação deve ser um número inteiro entre 1 e 5.");
+  }
+
+  const sdk = client.firestoreSdk;
+  const productRef = sdk.doc(client.db, "products", productId);
+  const ratingRef = sdk.doc(client.db, "products", productId, "ratings", user.uid);
+  return sdk.runTransaction(client.db, async (transaction) => {
+    const product = await transaction.get(productRef);
+    const previousRating = await transaction.get(ratingRef);
+    if (!product.exists() || product.data().status !== "publicado") {
+      throw new Error("O produto não está disponível para avaliação.");
+    }
+
+    const productData = product.data();
+    const oldRating = previousRating.exists() ? previousRating.data().rating : 0;
+    const ratingTotal = productData.ratingTotal ?? 0;
+    const ratingCount = productData.ratingCount ?? 0;
+    if (!Number.isSafeInteger(ratingTotal) || ratingTotal < 0
+      || !Number.isSafeInteger(ratingCount) || ratingCount < 0
+      || ratingCount >= 2147483647
+      || ratingTotal < ratingCount
+      || ratingTotal > ratingCount * 5
+      || (previousRating.exists() && (!Number.isInteger(oldRating) || oldRating < 1 || oldRating > 5))) {
+      throw new Error("As métricas de avaliação deste produto são inválidas.");
+    }
+    if (previousRating.exists() && oldRating === rating) {
+      return { ratingTotal, ratingCount, userRating: rating };
+    }
+
+    transaction.set(ratingRef, {
+      rating,
+      createdAt: previousRating.exists() ? previousRating.data().createdAt : sdk.serverTimestamp(),
+      updatedAt: sdk.serverTimestamp()
+    });
+    const nextRatingTotal = ratingTotal - oldRating + rating;
+    const nextRatingCount = ratingCount + (previousRating.exists() ? 0 : 1);
+    transaction.update(productRef, {
+      ratingTotal: nextRatingTotal,
+      ratingCount: nextRatingCount
+    });
+    return {
+      ratingTotal: nextRatingTotal,
+      ratingCount: nextRatingCount,
+      userRating: rating
+    };
+  });
+}
+
 export async function getAdminProducts(client) {
   const sdk = client.firestoreSdk;
   const result = await sdk.getDocs(sdk.query(
