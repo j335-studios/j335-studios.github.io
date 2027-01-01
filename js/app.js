@@ -25,8 +25,7 @@
     community: "Comunidade",
     license: "Licença",
     support: "Suporte",
-    account: "Conta",
-    admin: "Painel administrativo"
+    account: "Conta"
   };
   let toastRegion;
 
@@ -208,7 +207,7 @@
   function footerMarkup() {
     const columns = [
       { label: "EXPLORAR", links: [["Produtos", "products.html"], ["Desenvolvedores", "developers.html"], ["Comunidade", "community.html"], ["Sobre o estúdio", "about.html"]] },
-      { label: "RECURSOS", links: [["Suporte", "support.html"], ["Licença", "license.html"], ["Conta", "account.html"], ["Painel administrativo", "admin.html"]] },
+      { label: "RECURSOS", links: [["Suporte", "support.html"], ["Licença", "license.html"], ["Conta", "account.html"]] },
       { label: "ACOMPANHE", links: [["Jenn335 no YouTube", site.config.links.youtube]] }
     ];
     return `

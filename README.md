@@ -1,6 +1,6 @@
 # Site do J335-STUDiOS
 
-Site estático e responsivo para o estúdio J335-STUDiOS. O projeto usa HTML, CSS e JavaScript sem framework, Bootstrap 5.3 e ícones Font Awesome. Não requer etapa de compilação. Firebase Authentication e Cloud Firestore alimentam o catálogo, a conta, o painel e a comunidade.
+Site estático e responsivo para o estúdio J335-STUDiOS. O projeto usa HTML, CSS e JavaScript sem framework, Bootstrap 5.3 e ícones Font Awesome. Não requer etapa de compilação. Firebase Authentication e Cloud Firestore alimentam o catálogo, a conta e a comunidade.
 
 ## Executar localmente
 
@@ -17,7 +17,8 @@ Instale as dependências com `npm install` e execute `npm run serve`; abra `http
 - Suporte: `support.html`
 - Conta Firebase: `account.html`
 - Comunidade: `community.html`
-- Painel administrativo: `admin.html`
+
+O painel administrativo não faz parte da versão publicada no GitHub Pages.
 
 ## GitHub Pages
 
